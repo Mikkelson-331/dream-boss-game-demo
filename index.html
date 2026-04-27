@@ -1,0 +1,2494 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>梦里暴打上司：社工减压版</title>
+  <style>
+    :root {
+      --paper: #fff7df;
+      --ink: #3d2b22;
+      --pink: #ff8fb1;
+      --blue: #8ed8ff;
+      --gold: #ffd36a;
+      --green: #9be18d;
+      --danger: #ff6a6a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.85), transparent 28%),
+        radial-gradient(circle at 82% 18%, rgba(142, 216, 255, 0.45), transparent 22%),
+        linear-gradient(135deg, #ffe6ef, #fff7df 48%, #dff5ff);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    .game-shell {
+      width: min(1180px, 96vw);
+      aspect-ratio: 16 / 9;
+      position: relative;
+      border: 6px solid #fff;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #fff8e8;
+      box-shadow: 0 22px 60px rgba(96, 63, 40, 0.22);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .hud {
+      position: absolute;
+      inset: 16px 16px auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .card {
+      padding: 10px 14px;
+      border: 3px solid rgba(61, 43, 34, 0.12);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 20px rgba(88, 55, 30, 0.08);
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .bar {
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(61, 43, 34, 0.12);
+    }
+
+    .boss-card .bar {
+      height: 22px;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      transition: width 0.16s ease;
+    }
+
+    #bossBar {
+      background: linear-gradient(90deg, #ff6a6a, #ffb15c);
+    }
+
+    #energyBar {
+      background: linear-gradient(90deg, #61cfff, #9be18d);
+    }
+
+    .stats {
+      min-width: 168px;
+      text-align: right;
+      font-weight: 900;
+      line-height: 1.7;
+    }
+
+    .tools {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 3;
+    }
+
+    .mobile-controls {
+      position: absolute;
+      right: 14px;
+      bottom: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 4;
+    }
+
+    .mobile-controls button {
+      min-width: 74px;
+      min-height: 56px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 18px;
+      padding: 12px 16px;
+      color: var(--ink);
+      background: #fff;
+      font: 900 16px/1.1 "Microsoft YaHei", system-ui, sans-serif;
+      box-shadow: 0 8px 0 rgba(61, 43, 34, 0.18), 0 12px 24px rgba(61, 43, 34, 0.12);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.16s ease;
+    }
+
+    button:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.04);
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 4px 0 rgba(61, 43, 34, 0.18), 0 6px 16px rgba(61, 43, 34, 0.1);
+    }
+
+    button.active {
+      outline: 4px solid var(--gold);
+      background: #fff1b8;
+    }
+
+    button:disabled {
+      opacity: 0.92;
+      background: #f2eee7;
+      color: #756760;
+      cursor: not-allowed;
+      filter: saturate(0.75);
+    }
+
+    .quote {
+      position: absolute;
+      left: 50%;
+      bottom: 108px;
+      width: min(620px, 80%);
+      transform: translateX(-50%);
+      padding: 10px 14px;
+      border: 3px dashed rgba(61, 43, 34, 0.16);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.78);
+      color: #512f25;
+      font-size: clamp(16px, 1.8vw, 22px);
+      font-weight: 900;
+      text-align: center;
+      pointer-events: none;
+      z-index: 3;
+      min-height: 46px;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background: rgba(255, 248, 232, 0.9);
+      z-index: 5;
+    }
+
+    .panel {
+      width: min(760px, 92%);
+      padding: 28px;
+      border: 5px solid #fff;
+      border-radius: 28px;
+      background: linear-gradient(180deg, #ffffff, #fff1d5);
+      box-shadow: 0 18px 60px rgba(96, 63, 40, 0.2);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 5vw, 56px);
+      line-height: 1;
+    }
+
+    .panel p {
+      margin: 10px 0;
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 1.55;
+    }
+
+    .standards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 18px 0 20px;
+      text-align: left;
+    }
+
+    .standard {
+      padding: 14px;
+      border-radius: 18px;
+      background: #fff;
+      border: 3px solid rgba(61, 43, 34, 0.1);
+      font-weight: 900;
+    }
+
+    .small {
+      color: rgba(61, 43, 34, 0.68);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .name-input {
+      margin: 10px auto 6px;
+      width: min(360px, 92%);
+      text-align: left;
+    }
+
+    .name-input label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: rgba(61, 43, 34, 0.72);
+      margin-bottom: 4px;
+    }
+
+    .name-input input {
+      width: 100%;
+      border: 2px solid rgba(61, 43, 34, 0.16);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font: 700 14px/1 "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    .leaderboard {
+      margin: 12px auto 10px;
+      width: min(520px, 94%);
+      padding: 12px;
+      border-radius: 16px;
+      border: 2px dashed rgba(61, 43, 34, 0.2);
+      background: rgba(255, 255, 255, 0.72);
+      text-align: left;
+    }
+
+    .leaderboard h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+
+    .leaderboard ol {
+      margin: 0;
+      padding-left: 22px;
+      max-height: 140px;
+      overflow: auto;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.6;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      .hud {
+        grid-template-columns: 1fr;
+        inset: 10px 10px auto;
+      }
+
+      .stats {
+        text-align: left;
+      }
+
+      .tools {
+        width: calc(100% - 20px);
+        overflow-x: auto;
+        justify-content: flex-start;
+      }
+
+      .mobile-controls {
+        right: 10px;
+        bottom: 116px;
+      }
+
+      button {
+        min-width: 124px;
+      }
+
+      .standards {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell" aria-label="梦里暴打上司网页游戏">
+    <canvas id="game" width="1280" height="720"></canvas>
+
+    <section class="hud" aria-live="polite">
+      <div class="card boss-card">
+        <div class="bar-label"><span>上司压力盾</span><span id="bossText">100%</span></div>
+        <div class="bar"><i id="bossBar"></i></div>
+      </div>
+      <div class="card">
+        <div class="bar-label"><span>社工精力</span><span id="energyText">100%</span></div>
+        <div class="bar"><i id="energyBar"></i></div>
+      </div>
+      <div class="card stats">
+        <div>闹钟：<span id="timerText">90</span>s</div>
+        <div>连击：<span id="comboText">0</span>　分数：<span id="scoreText">0</span></div>
+      </div>
+    </section>
+
+    <div id="quote" class="quote">点“开始做梦”，把离谱 KPI 打成纸屑。</div>
+
+    <nav class="tools" aria-label="办公道具">
+      <button data-tool="0" class="active">1 便签雨<br><span class="small">伤害5，最早解锁</span></button>
+      <button data-tool="1">2 文件夹<br><span class="small">伤害12，第二解锁</span></button>
+      <button data-tool="2">3 订书机<br><span class="small">伤害8，双线攻击</span></button>
+      <button data-tool="3">4 咖啡杯<br><span class="small">伤害9，三线齐发</span></button>
+    </nav>
+
+    <div id="mobileControls" class="mobile-controls hidden" aria-label="移动端操作">
+      <button id="btnUp">上移</button>
+      <button id="btnDown">下移</button>
+      <button id="btnFire">发射</button>
+    </div>
+
+    <section id="startOverlay" class="overlay">
+      <div class="panel">
+        <h1>梦里暴打上司</h1>
+        <p>亚洲社工小明睡着后进入 Q 版办公室梦境，用订书机、文件夹、咖啡杯和“已读章”反击上司的离谱需求。</p>
+        <div class="standards">
+          <div class="standard">成功标准：60 秒内把老板压力盾打到 0。</div>
+          <div class="standard">失败标准：生命值归零，或时间结束仍未清空老板血量。</div>
+        </div>
+        <p class="small">操作：W 上移，S 下移，空格发射武器；1-4 切换武器。手机端会自动显示右侧触控按钮。</p>
+        <div class="name-input">
+          <label for="playerName">玩家昵称（用于排行榜）</label>
+          <input id="playerName" type="text" maxlength="16" placeholder="例如：社工小明">
+        </div>
+        <button id="startButton">开始做梦</button>
+      </div>
+    </section>
+
+    <section id="endOverlay" class="overlay hidden">
+      <div class="panel">
+        <h1 id="endTitle">梦醒了</h1>
+        <p id="endText"></p>
+        <p id="endScore" class="small"></p>
+        <div class="leaderboard">
+          <h3>最快通关排行榜</h3>
+          <ol id="leaderboardList"></ol>
+        </div>
+        <button id="restartButton">再睡五分钟</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // Legacy prototype disabled after lane-combat rebuild.
+      if (true) return;
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const bossBar = document.getElementById("bossBar");
+      const energyBar = document.getElementById("energyBar");
+      const bossText = document.getElementById("bossText");
+      const energyText = document.getElementById("energyText");
+      const timerText = document.getElementById("timerText");
+      const comboText = document.getElementById("comboText");
+      const scoreText = document.getElementById("scoreText");
+      const quote = document.getElementById("quote");
+      const startOverlay = document.getElementById("startOverlay");
+      const endOverlay = document.getElementById("endOverlay");
+      const endTitle = document.getElementById("endTitle");
+      const endText = document.getElementById("endText");
+      const endScore = document.getElementById("endScore");
+      const aiEnabledInput = document.getElementById("aiEnabled");
+      const aiModelInput = document.getElementById("aiModel");
+      const aiApiKeyInput = document.getElementById("aiApiKey");
+      const buttons = [...document.querySelectorAll("[data-tool]")];
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const roundSeconds = 90;
+      const bossMax = 180;
+      const energyMax = 100;
+
+      const tools = [
+        { name: "订书机", emoji: "📎", damage: 8, cost: 5, radius: 92, cooldown: 150, hue: "#ff8fb1", freq: 520 },
+        { name: "文件夹", emoji: "📁", damage: 12, cost: 9, radius: 120, cooldown: 330, hue: "#8ed8ff", freq: 360 },
+        { name: "咖啡杯", emoji: "☕", damage: 20, cost: 16, radius: 105, cooldown: 650, hue: "#d6a46d", freq: 210 },
+        { name: "已读章", emoji: "✅", damage: 6, cost: 11, radius: 150, cooldown: 520, hue: "#9be18d", freq: 700, clears: true }
+      ];
+
+      const roasts = [
+        "老板，KPI 不是许愿池，别什么都往里丢！",
+        "我的同理心不是无限流量，月底也会降速！",
+        "这个需求写得很好，下次别写了。",
+        "别把我当人形复印机，我也有午休缓存！",
+        "今天的加班申请，梦里盖章退回！",
+        "会前会之后还有会后会？这梦也太真实了！",
+        "订书机警告：别再钉我的周末！",
+        "文件夹飞踢：把临时任务夹回去！",
+        "咖啡杯暴击：先醒醒的是你，老板！",
+        "日报周报月报年报，建议统一叫折磨报！",
+        "我负责个案，不负责接住你的情绪瀑布！",
+        "预算没有，奇迹要有？那我先申请魔法棒！"
+      ];
+
+      const bossLines = [
+        "这点工作量也会累？快喝口枸杞茶继续！",
+        "哎呀，你的KPI看起来不太健康哦～",
+        "温柔地通知你，今晚要加班啦！",
+        "别紧张，我只是来看看你的周报进度～",
+        "竟然敢踩点下班？！我的心好痛……",
+        "休假申请驳回～给你比个心！"
+      ];
+
+      const bossDesign = {
+        skin: "#FFF0E5",
+        suit: "#C8D9EB",
+        tie: "#FFB7B2",
+        hair: "#6B5B53",
+        glasses: "#E2C2B3",
+        blush: "#FFC8D2",
+        outline: "#7A6C65",
+        tag_bg: "#FFF9F2",
+        tag_text: "#5C4D45"
+      };
+
+      const bossShape = {
+        head_r: 50,
+        body_w: 65,
+        body_h: 70,
+        arm_len: 30,
+        eye_r: 5
+      };
+
+      const voiceBarks = [
+        "今天先把离谱需求打包退回。",
+        "我听得见你的需求，我也有边界。",
+        "这个工单，梦里先做优先级重排。",
+        "加班申请，今天驳回处理。",
+        "老板你冷静，我先把会前会清空。"
+      ];
+
+      const heroReferenceUrl = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+      const heroReferenceImage = new Image();
+      const heroCutoutCanvas = document.createElement("canvas");
+      const heroCutoutCtx = heroCutoutCanvas.getContext("2d", { willReadFrequently: true });
+      const bossSpriteUrl = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+      const bossSpriteFallbackUrl = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+      const bossSpriteImage = new Image();
+      const bossCutoutCanvas = document.createElement("canvas");
+      const bossCutoutCtx = bossCutoutCanvas.getContext("2d", { willReadFrequently: true });
+      let heroCutoutReady = false;
+      let bossSpriteReady = false;
+      let bossSpriteTriedFallback = false;
+      let preferredVoice = null;
+      let lastVoiceAt = 0;
+      let yorollRuntime = null;
+
+      let audioCtx = null;
+      let state = createState();
+      let lastTime = performance.now();
+
+      heroReferenceImage.decoding = "async";
+      heroReferenceImage.src = heroReferenceUrl;
+      heroReferenceImage.addEventListener("load", prepareHeroCutoutFromReference);
+      heroReferenceImage.addEventListener("error", () => {
+        heroCutoutReady = false;
+      });
+      bossSpriteImage.decoding = "async";
+      bossSpriteImage.src = bossSpriteUrl;
+      bossSpriteImage.addEventListener("load", prepareBossCutoutFromSprite);
+      bossSpriteImage.addEventListener("error", () => {
+        if (!bossSpriteTriedFallback) {
+          bossSpriteTriedFallback = true;
+          bossSpriteImage.src = bossSpriteFallbackUrl;
+        }
+      });
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.onvoiceschanged = cachePreferredVoice;
+      }
+
+      function createState() {
+        return {
+          playing: false,
+          ended: false,
+          bossHp: bossMax,
+          energy: energyMax,
+          timeLeft: roundSeconds,
+          score: 0,
+          combo: 0,
+          selectedTool: 0,
+          lastHitAt: 0,
+          nextTaskAt: 1300,
+          bossWobble: 0,
+          heroWobble: 0,
+          throwAnim: 0,
+          screenShake: 0,
+          quoteTimer: 0,
+          particles: [],
+          tasks: [],
+          stars: [],
+          projectiles: []
+        };
+      }
+
+      function createYorollRuntime() {
+        const config = {
+          enabled: !!aiEnabledInput?.checked,
+          apiKey: (aiApiKeyInput?.value || "").trim(),
+          model: (aiModelInput?.value || "gemini-2.5-flash").trim()
+        };
+        return {
+          config,
+          // State layer: deterministic game facts.
+          stateLayer: {
+            eventLog: [],
+            lastAiAt: 0,
+            pending: false,
+            lastLine: ""
+          },
+          // Judgment layer: convert raw interaction into structured signals.
+          judge(eventName, payload = {}) {
+            return {
+              event: eventName,
+              payload,
+              ts: Date.now(),
+              hp: state.bossHp,
+              energy: state.energy,
+              combo: state.combo,
+              timeLeft: state.timeLeft,
+              score: state.score
+            };
+          },
+          // Expression layer: consume decision and express it on-screen.
+          express(line) {
+            if (!line) return;
+            setQuote(line);
+            speak(line, { force: true, isHit: true });
+          }
+        };
+      }
+
+      function recordYorollEvent(eventName, payload = {}) {
+        if (!yorollRuntime) return;
+        const judged = yorollRuntime.judge(eventName, payload);
+        const log = yorollRuntime.stateLayer.eventLog;
+        log.push(judged);
+        if (log.length > 16) {
+          log.shift();
+        }
+      }
+
+      async function maybeGenerateDirectorLine(trigger) {
+        if (!yorollRuntime || !yorollRuntime.config.enabled) return null;
+        const cfg = yorollRuntime.config;
+        const mem = yorollRuntime.stateLayer;
+        if (!cfg.apiKey || mem.pending) return null;
+        const now = performance.now();
+        if (now - mem.lastAiAt < 1200) return null;
+
+        mem.pending = true;
+        mem.lastAiAt = now;
+        try {
+          const prompt = buildDirectorPrompt(trigger, mem.eventLog.slice(-6));
+          const line = await callGeminiDirector(cfg, prompt);
+          if (line) {
+            mem.lastLine = line;
+            return sanitizeDirectorLine(line);
+          }
+          return null;
+        } catch (_err) {
+          return null;
+        } finally {
+          mem.pending = false;
+        }
+      }
+
+      function buildDirectorPrompt(trigger, recentEvents) {
+        const eventsText = recentEvents.map(e => {
+          const p = JSON.stringify(e.payload || {});
+          return `- ${e.event} | hp:${Math.round(e.hp)} energy:${Math.round(e.energy)} combo:${e.combo} t:${Math.ceil(e.timeLeft)} payload:${p}`;
+        }).join("\n");
+        return [
+          "你是办公室喜剧动作游戏的导演台词AI。",
+          "严格输出1句中文台词，14-24字，幽默解压，不要脏话，不要emoji，不要解释。",
+          "语气：像玩家击打老板时的爽点反馈。",
+          `当前触发: ${trigger}`,
+          `最近事件:\n${eventsText || "- 无"}`
+        ].join("\n");
+      }
+
+      async function callGeminiDirector(cfg, prompt) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+        const body = {
+          contents: [{
+            role: "user",
+            parts: [{ text: prompt }]
+          }],
+          generationConfig: {
+            temperature: 0.9,
+            maxOutputTokens: 48
+          }
+        };
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        return text.trim();
+      }
+
+      function sanitizeDirectorLine(text) {
+        return text.replace(/[\r\n]+/g, " ").replace(/^["'“”]+|["'“”]+$/g, "").slice(0, 28);
+      }
+
+      function startGame() {
+        ensureAudio();
+        state = createState();
+        state.playing = true;
+        cachePreferredVoice();
+        yorollRuntime = createYorollRuntime();
+        recordYorollEvent("round_started", { aiEnabled: yorollRuntime.config.enabled, model: yorollRuntime.config.model });
+        startOverlay.classList.add("hidden");
+        endOverlay.classList.add("hidden");
+        if (yorollRuntime.config.enabled && !yorollRuntime.config.apiKey) {
+          setQuote("已启用Yoroll风格逻辑，但未填API Key，当前使用本地导演模式。");
+        } else {
+          setQuote("梦境打卡成功。目标：把老板压力盾打到 0！");
+        }
+        speak("梦境打卡成功，开始减压。");
+      }
+
+      function endGame(win, reason) {
+        if (state.ended) return;
+        state.playing = false;
+        state.ended = true;
+        endOverlay.classList.remove("hidden");
+        endTitle.textContent = win ? "成功：梦里赢麻了！" : "失败：闹钟太狠了";
+        endText.textContent = reason;
+        endScore.textContent = `最终分数 ${state.score}，最高连击 ${state.combo}。`;
+        recordYorollEvent(win ? "round_win" : "round_fail", { reason });
+        playJingle(win);
+        speak(win ? "成功，压力清零，今天拒绝精神内耗。" : "梦醒了，但下次还可以继续反击。");
+      }
+
+      function update(dt, now) {
+        if (state.playing) {
+          state.timeLeft -= dt;
+          state.energy = Math.min(energyMax, state.energy + dt * 6);
+          state.bossWobble *= 0.86;
+          state.heroWobble *= 0.86;
+          state.throwAnim = Math.max(0, state.throwAnim - dt);
+          state.screenShake *= 0.82;
+          state.quoteTimer -= dt;
+
+          if (now > state.nextTaskAt) {
+            spawnTask();
+            state.nextTaskAt = now + 1700 + Math.random() * 1100 - Math.min(600, state.score * 0.08);
+          }
+
+          for (const task of state.tasks) {
+            task.y += task.speed * dt;
+            task.rot += task.spin * dt;
+            if (task.y > H - 112 && !task.hit) {
+              task.hit = true;
+              state.energy -= task.damage;
+              state.combo = 0;
+              state.screenShake = 10;
+              setQuote(task.line);
+              recordYorollEvent("task_landed", { line: task.line, damage: task.damage });
+              playThud();
+            }
+          }
+
+          state.tasks = state.tasks.filter(task => task.y < H + 80 && !task.dead);
+
+          if (state.bossHp <= 0) {
+            endGame(true, "你在梦醒前把老板的离谱 KPI 打成纸屑，社工精力保住了。");
+          } else if (state.energy <= 0) {
+            endGame(false, "社工精力被待办纸条耗尽，老板的会前会发动了反弹。");
+          } else if (state.timeLeft <= 0) {
+            endGame(false, "闹钟响了，上司压力盾还没清零，梦境下班失败。");
+          }
+        }
+
+        for (const p of state.particles) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          p.life -= dt;
+          p.rot += p.spin * dt;
+        }
+        state.particles = state.particles.filter(p => p.life > 0);
+
+        for (const s of state.stars) {
+          s.life -= dt;
+          s.r += dt * 44;
+        }
+        state.stars = state.stars.filter(s => s.life > 0);
+
+        for (const prj of state.projectiles) {
+          prj.t += dt * prj.speed;
+          if (prj.t >= 1) {
+            prj.done = true;
+            continue;
+          }
+          const t = prj.t;
+          prj.x = lerp(prj.sx, prj.ex, t);
+          prj.y = lerp(prj.sy, prj.ey, t) - Math.sin(t * Math.PI) * prj.arc;
+          prj.rot += dt * prj.spin;
+        }
+        state.projectiles = state.projectiles.filter(prj => !prj.done);
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        const shakeX = (Math.random() - 0.5) * state.screenShake;
+        const shakeY = (Math.random() - 0.5) * state.screenShake;
+        ctx.save();
+        ctx.translate(shakeX, shakeY);
+        drawBackground();
+        drawDesk();
+        drawHero();
+        drawProjectiles();
+        drawBoss();
+        drawTasks();
+        drawEffects();
+        ctx.restore();
+      }
+
+      function drawBackground() {
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, "#ffe6f0");
+        grad.addColorStop(0.55, "#fff8dc");
+        grad.addColorStop(1, "#dff5ff");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        for (let i = 0; i < 18; i++) {
+          const x = (i * 173 + 60) % W;
+          const y = (i * 97 + 34) % H;
+          drawCloud(x, y, 34 + (i % 4) * 8);
+        }
+
+        ctx.fillStyle = "rgba(80,56,38,0.08)";
+        for (let x = 0; x < W; x += 48) {
+          ctx.fillRect(x, 0, 2, H);
+        }
+        for (let y = 0; y < H; y += 48) {
+          ctx.fillRect(0, y, W, 2);
+        }
+      }
+
+      function drawCloud(x, y, r) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.arc(x + r * 0.8, y + 4, r * 0.8, 0, Math.PI * 2);
+        ctx.arc(x - r * 0.8, y + 6, r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawDesk() {
+        ctx.fillStyle = "#d18a53";
+        roundRect(86, 574, 1110, 92, 26);
+        ctx.fill();
+        ctx.fillStyle = "rgba(80,45,28,0.12)";
+        ctx.fillRect(110, 616, 1050, 10);
+        drawProp(150, 538, "📎");
+        drawProp(246, 540, "📁");
+        drawProp(990, 536, "☕");
+        drawProp(1084, 540, "✅");
+      }
+
+      function drawProp(x, y, txt) {
+        ctx.save();
+        ctx.font = "44px serif";
+        ctx.textAlign = "center";
+        ctx.fillText(txt, x, y);
+        ctx.restore();
+      }
+
+      function drawHero() {
+        const x = 330;
+        const y = 455 + Math.sin(performance.now() / 180) * 3 + state.heroWobble;
+        ctx.save();
+        ctx.translate(x, y);
+        drawShadow(0, 126, 86, 18);
+
+        if (heroCutoutReady) {
+          ctx.drawImage(heroCutoutCanvas, -118, -224, 246, 390);
+        } else {
+          ctx.fillStyle = "#f3d7c8";
+          roundRect(-70, -170, 150, 280, 48);
+          ctx.fill();
+        }
+
+        const throwProgress = 1 - Math.min(1, state.throwAnim / 0.32);
+        const shoulderL = { x: -34, y: -34 };
+        const elbowL = { x: shoulderL.x - 30, y: shoulderL.y + 18 };
+        const handL = { x: elbowL.x - 16, y: elbowL.y + 30 };
+        const upperBase = -2.2 + throwProgress * 1.3;
+        const lowerBase = upperBase + 1.2 - throwProgress * 0.6;
+        const shoulderR = { x: 50, y: -40 };
+        const elbowR = {
+          x: shoulderR.x + Math.cos(upperBase) * 36,
+          y: shoulderR.y + Math.sin(upperBase) * 36
+        };
+        const handR = {
+          x: elbowR.x + Math.cos(lowerBase) * 34,
+          y: elbowR.y + Math.sin(lowerBase) * 34
+        };
+
+        drawSkeletonLimb(shoulderL, elbowL, handL, "#d6b09f");
+        drawSkeletonLimb(shoulderR, elbowR, handR, "#d6b09f");
+
+        ctx.font = "34px serif";
+        ctx.textAlign = "center";
+        ctx.fillText(tools[state.selectedTool].emoji, handR.x + 4, handR.y + 8);
+
+        ctx.fillStyle = "#5c4035";
+        ctx.font = "bold 22px Microsoft YaHei";
+        ctx.textAlign = "center";
+        ctx.fillText("社工小明", 0, 168);
+        ctx.restore();
+      }
+
+      function drawBoss() {
+        const x = 910 + state.bossWobble;
+        const y = 455 + Math.sin(performance.now() / 210) * 4;
+        ctx.save();
+        ctx.translate(x, y);
+
+        drawShadow(0, 136, 95, 20);
+
+        if (bossSpriteReady) {
+          ctx.drawImage(bossCutoutCanvas, -126, -205, 252, 374);
+          ctx.fillStyle = "#5C4D45";
+          ctx.font = "bold 18px Microsoft YaHei";
+          ctx.textAlign = "center";
+          ctx.fillText("KPI 护盾", 0, 198);
+          ctx.restore();
+          return;
+        }
+
+        const bw = bossShape.body_w;
+        const bh = bossShape.body_h;
+        const hr = bossShape.head_r;
+        const arm = bossShape.arm_len;
+
+        ctx.fillStyle = bossDesign.suit;
+        roundRect(-bw, 30, bw * 2, bh * 2.1, 36);
+        ctx.fill();
+
+        ctx.strokeStyle = bossDesign.outline;
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-bw + 6, 58);
+        ctx.lineTo(-bw - arm, 92);
+        ctx.lineTo(-bw + 4, 126);
+        ctx.moveTo(bw - 6, 58);
+        ctx.lineTo(bw + arm, 92);
+        ctx.lineTo(bw - 4, 126);
+        ctx.stroke();
+
+        ctx.fillStyle = bossDesign.skin;
+        circle(-bw + 6, 126, 13);
+        circle(bw - 6, 126, 13);
+
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.moveTo(-36, 34);
+        ctx.lineTo(36, 34);
+        ctx.lineTo(0, 98);
+        ctx.fill();
+
+        ctx.fillStyle = bossDesign.tie;
+        ctx.beginPath();
+        ctx.moveTo(-8, 46);
+        ctx.lineTo(8, 46);
+        ctx.lineTo(10, 112);
+        ctx.lineTo(0, 122);
+        ctx.lineTo(-10, 112);
+        ctx.fill();
+
+        ctx.fillStyle = bossDesign.skin;
+        circle(0, -36, hr);
+
+        ctx.fillStyle = bossDesign.hair;
+        ctx.beginPath();
+        ctx.arc(0, -68, hr - 4, Math.PI, Math.PI * 2);
+        ctx.lineTo(hr - 8, -38);
+        ctx.quadraticCurveTo(0, -108, -hr + 8, -36);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        circle(-22, -34, 12);
+        circle(22, -34, 12);
+        ctx.fillStyle = bossDesign.outline;
+        circle(-22, -33, bossShape.eye_r);
+        circle(22, -33, bossShape.eye_r);
+
+        ctx.fillStyle = bossDesign.blush;
+        ctx.globalAlpha = 0.75;
+        circle(-36, -18, 8);
+        circle(36, -18, 8);
+        ctx.globalAlpha = 1;
+
+        ctx.strokeStyle = bossDesign.glasses;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(-22, -34, 16, 0, Math.PI * 2);
+        ctx.arc(22, -34, 16, 0, Math.PI * 2);
+        ctx.moveTo(-6, -34);
+        ctx.lineTo(6, -34);
+        ctx.stroke();
+
+        ctx.strokeStyle = bossDesign.outline;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, -10, 16, 0.12 * Math.PI, 0.88 * Math.PI);
+        ctx.stroke();
+
+        ctx.fillStyle = bossDesign.tag_bg;
+        roundRect(-58, -126, 116, 40, 14);
+        ctx.fill();
+        ctx.fillStyle = bossDesign.tag_text;
+        ctx.font = "900 18px Microsoft YaHei";
+        ctx.textAlign = "center";
+        ctx.fillText("暖笑老板", 0, -100);
+        ctx.font = "bold 18px Microsoft YaHei";
+        ctx.fillText("KPI 护盾", 0, 198);
+        ctx.restore();
+      }
+
+      function drawSkeletonLimb(shoulder, elbow, hand, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 12;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(shoulder.x, shoulder.y);
+        ctx.lineTo(elbow.x, elbow.y);
+        ctx.lineTo(hand.x, hand.y);
+        ctx.stroke();
+        ctx.fillStyle = "#ffe4d3";
+        circle(shoulder.x, shoulder.y, 6);
+        circle(elbow.x, elbow.y, 6);
+        circle(hand.x, hand.y, 8);
+      }
+
+      function drawProjectiles() {
+        for (const prj of state.projectiles) {
+          ctx.save();
+          ctx.translate(prj.x, prj.y);
+          ctx.rotate(prj.rot);
+          ctx.font = "36px serif";
+          ctx.textAlign = "center";
+          ctx.fillText(prj.emoji, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      function drawFace(lx, ly, rx, ry, mx, my, smile) {
+        ctx.fillStyle = "#3d2b22";
+        circle(lx, ly, 6);
+        circle(rx, ry, 6);
+        ctx.strokeStyle = "#3d2b22";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        if (smile) {
+          ctx.arc(mx, my, 24, 0.15 * Math.PI, 0.85 * Math.PI);
+        } else {
+          ctx.arc(mx, my + 20, 24, 1.15 * Math.PI, 1.85 * Math.PI);
+        }
+        ctx.stroke();
+      }
+
+      function drawShadow(x, y, w, h) {
+        ctx.fillStyle = "rgba(61,43,34,0.18)";
+        ctx.beginPath();
+        ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawTasks() {
+        for (const task of state.tasks) {
+          ctx.save();
+          ctx.translate(task.x, task.y);
+          ctx.rotate(task.rot);
+          ctx.fillStyle = task.color;
+          roundRect(-54, -38, 108, 76, 12);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(61,43,34,0.22)";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.fillStyle = "#4b3328";
+          ctx.font = "900 18px Microsoft YaHei";
+          ctx.textAlign = "center";
+          ctx.fillText(task.text, 0, 6);
+          ctx.font = "24px serif";
+          ctx.fillText("📌", 0, -16);
+          ctx.restore();
+        }
+      }
+
+      function drawEffects() {
+        for (const s of state.stars) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = "900 38px Microsoft YaHei";
+          ctx.textAlign = "center";
+          ctx.fillStyle = s.color;
+          ctx.fillText(s.text, s.x, s.y - s.r - 8);
+          ctx.restore();
+        }
+
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          roundRect(-p.size / 2, -p.size / 2, p.size, p.size, 4);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function hitBoss(x, y) {
+        const now = performance.now();
+        const tool = tools[state.selectedTool];
+        if (now - state.lastHitAt < tool.cooldown) {
+          setQuote("道具还在冷却，先深呼吸一秒。");
+          return;
+        }
+        if (state.energy < tool.cost) {
+          setQuote("精力不足，先点掉飞来的待办纸条回点气。");
+          playThud();
+          return;
+        }
+
+        state.lastHitAt = now;
+        state.energy -= tool.cost;
+        state.combo += 1;
+        const comboBonus = Math.min(10, Math.floor(state.combo / 4));
+        const damage = tool.damage + comboBonus;
+        state.bossHp = Math.max(0, state.bossHp - damage);
+        state.score += damage * 10 + state.combo * 3;
+        state.bossWobble = 20 * (Math.random() > 0.5 ? 1 : -1);
+        state.heroWobble = -8;
+        state.throwAnim = 0.32;
+        state.screenShake = 8 + damage * 0.25;
+        spawnThrowProjectile(tool);
+        recordYorollEvent("boss_hit", { tool: tool.name, damage, combo: state.combo });
+
+        if (tool.clears) {
+          state.tasks.forEach(task => {
+            if (distance(x, y, task.x, task.y) < tool.radius) {
+              task.dead = true;
+              state.score += 80;
+              burst(task.x, task.y, "#9be18d", 12);
+            }
+          });
+        }
+
+        const line = roasts[Math.floor(Math.random() * roasts.length)];
+        setQuote(`${tool.name}：${line}`);
+        speak(voiceBarks[Math.floor(Math.random() * voiceBarks.length)], { force: true, isHit: true, damage });
+        maybeGenerateDirectorLine("boss_hit").then(aiLine => {
+          if (aiLine) {
+            yorollRuntime?.express(aiLine);
+          }
+        });
+        playHit(tool);
+        burst(x, y, tool.hue, 18 + Math.floor(damage / 2));
+        state.stars.push({ x, y, r: 12, life: 0.38, maxLife: 0.38, color: tool.hue, text: `-${damage}` });
+      }
+
+      function clearTask(task) {
+        task.dead = true;
+        state.energy = Math.min(energyMax, state.energy + 9);
+        state.score += 90;
+        state.combo += 1;
+        recordYorollEvent("task_cleared", { text: task.text });
+        setQuote("待办纸条已粉碎：今天不做无效内耗。");
+        playPop();
+        burst(task.x, task.y, "#ffd36a", 14);
+      }
+
+      function spawnTask() {
+        const textOptions = ["急件", "临时会", "日报", "改十版", "没预算", "马上要"];
+        const task = {
+          x: 560 + Math.random() * 360,
+          y: -40,
+          speed: 92 + Math.random() * 42 + (roundSeconds - state.timeLeft) * 0.5,
+          spin: (Math.random() - 0.5) * 1.8,
+          rot: (Math.random() - 0.5) * 0.5,
+          color: ["#fff1a8", "#ffd5e1", "#dff5ff", "#e4ffd8"][Math.floor(Math.random() * 4)],
+          text: textOptions[Math.floor(Math.random() * textOptions.length)],
+          damage: 11 + Math.floor(Math.random() * 6),
+          line: bossLines[Math.floor(Math.random() * bossLines.length)],
+          dead: false,
+          hit: false
+        };
+        state.tasks.push(task);
+      }
+
+      function spawnThrowProjectile(tool) {
+        state.projectiles.push({
+          emoji: tool.emoji,
+          sx: 388,
+          sy: 340,
+          ex: 892,
+          ey: 340,
+          x: 388,
+          y: 340,
+          arc: 110 + Math.random() * 36,
+          t: 0,
+          speed: 2.6 + Math.random() * 0.6,
+          rot: Math.random() * Math.PI,
+          spin: (Math.random() - 0.5) * 8
+        });
+      }
+
+      function burst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 80 + Math.random() * 260;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 80,
+            size: 6 + Math.random() * 12,
+            color,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8,
+            rot: Math.random() * Math.PI,
+            spin: (Math.random() - 0.5) * 8
+          });
+        }
+      }
+
+      function handlePointer(event) {
+        const point = getCanvasPoint(event);
+        if (!state.playing) return;
+
+        for (let i = state.tasks.length - 1; i >= 0; i--) {
+          const task = state.tasks[i];
+          if (!task.dead && Math.abs(point.x - task.x) < 64 && Math.abs(point.y - task.y) < 48) {
+            clearTask(task);
+            return;
+          }
+        }
+
+        const bossCenter = { x: 910, y: 372 };
+        const tool = tools[state.selectedTool];
+        if (distance(point.x, point.y, bossCenter.x, bossCenter.y) <= tool.radius + 95) {
+          hitBoss(point.x, point.y);
+        } else {
+          state.combo = 0;
+          recordYorollEvent("hit_miss", { x: Math.round(point.x), y: Math.round(point.y) });
+          setQuote("打空了！老板闪现到会议纪要后面。");
+          playThud();
+        }
+      }
+
+      function getCanvasPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+        const clientY = event.touches ? event.touches[0].clientY : event.clientY;
+        return {
+          x: (clientX - rect.left) / rect.width * W,
+          y: (clientY - rect.top) / rect.height * H
+        };
+      }
+
+      function setTool(index) {
+        state.selectedTool = index;
+        buttons.forEach((button, i) => button.classList.toggle("active", i === index));
+        setQuote(`已切换：${tools[index].name}。`);
+      }
+
+      function setQuote(text) {
+        quote.textContent = text;
+        state.quoteTimer = 2.8;
+      }
+
+      function updateHud() {
+        const bossPct = Math.max(0, state.bossHp / bossMax * 100);
+        const energyPct = Math.max(0, state.energy / energyMax * 100);
+        bossBar.style.width = `${bossPct}%`;
+        energyBar.style.width = `${energyPct}%`;
+        bossText.textContent = `${Math.ceil(bossPct)}%`;
+        energyText.textContent = `${Math.ceil(energyPct)}%`;
+        timerText.textContent = Math.max(0, Math.ceil(state.timeLeft));
+        comboText.textContent = state.combo;
+        scoreText.textContent = state.score;
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.033, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt, now);
+        draw();
+        updateHud();
+        requestAnimationFrame(loop);
+      }
+
+      function roundRect(x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function circle(x, y, r) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function distance(ax, ay, bx, by) {
+        return Math.hypot(ax - bx, ay - by);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function prepareHeroCutoutFromReference() {
+        const crop = { x: 360, y: 8, w: 345, h: 548 };
+        heroCutoutCanvas.width = crop.w;
+        heroCutoutCanvas.height = crop.h;
+        heroCutoutCtx.clearRect(0, 0, crop.w, crop.h);
+        heroCutoutCtx.drawImage(heroReferenceImage, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+
+        heroCutoutCtx.globalCompositeOperation = "destination-in";
+        heroCutoutCtx.beginPath();
+        // Multi-part mask: keeps head, cardigan, arms, clipboard, legs, and shoes while removing most room background.
+        heroCutoutCtx.ellipse(172, 122, 106, 112, 0, 0, Math.PI * 2);
+        heroCutoutCtx.ellipse(170, 304, 118, 182, 0, 0, Math.PI * 2);
+        heroCutoutCtx.ellipse(76, 286, 58, 128, -0.24, 0, Math.PI * 2);
+        heroCutoutCtx.ellipse(255, 318, 58, 138, 0.18, 0, Math.PI * 2);
+        heroCutoutCtx.ellipse(126, 470, 42, 76, -0.08, 0, Math.PI * 2);
+        heroCutoutCtx.ellipse(210, 470, 42, 76, 0.08, 0, Math.PI * 2);
+        heroCutoutCtx.ellipse(120, 530, 58, 20, -0.08, 0, Math.PI * 2);
+        heroCutoutCtx.ellipse(216, 530, 58, 20, 0.08, 0, Math.PI * 2);
+        heroCutoutCtx.fill();
+        heroCutoutCtx.globalCompositeOperation = "source-over";
+        heroCutoutReady = true;
+      }
+
+      function prepareBossCutoutFromSprite() {
+        const iw = bossSpriteImage.naturalWidth || 1024;
+        const ih = bossSpriteImage.naturalHeight || 576;
+        const crop = {
+          x: iw * 0.34,
+          y: ih * 0.02,
+          w: iw * 0.32,
+          h: ih * 0.96
+        };
+        bossCutoutCanvas.width = crop.w;
+        bossCutoutCanvas.height = crop.h;
+        bossCutoutCtx.clearRect(0, 0, crop.w, crop.h);
+        bossCutoutCtx.drawImage(bossSpriteImage, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+
+        bossCutoutCtx.globalCompositeOperation = "destination-in";
+        bossCutoutCtx.beginPath();
+        const w = crop.w;
+        const h = crop.h;
+        bossCutoutCtx.ellipse(w * 0.5, h * 0.18, w * 0.35, h * 0.19, 0, 0, Math.PI * 2);
+        bossCutoutCtx.ellipse(w * 0.5, h * 0.49, w * 0.36, h * 0.24, 0, 0, Math.PI * 2);
+        bossCutoutCtx.ellipse(w * 0.25, h * 0.54, w * 0.17, h * 0.2, -0.35, 0, Math.PI * 2);
+        bossCutoutCtx.ellipse(w * 0.75, h * 0.54, w * 0.17, h * 0.2, 0.35, 0, Math.PI * 2);
+        bossCutoutCtx.ellipse(w * 0.38, h * 0.78, w * 0.17, h * 0.21, -0.08, 0, Math.PI * 2);
+        bossCutoutCtx.ellipse(w * 0.62, h * 0.78, w * 0.17, h * 0.21, 0.08, 0, Math.PI * 2);
+        bossCutoutCtx.ellipse(w * 0.33, h * 0.95, w * 0.2, h * 0.06, -0.08, 0, Math.PI * 2);
+        bossCutoutCtx.ellipse(w * 0.67, h * 0.95, w * 0.2, h * 0.06, 0.08, 0, Math.PI * 2);
+        bossCutoutCtx.fill();
+        bossCutoutCtx.globalCompositeOperation = "source-over";
+        bossSpriteReady = true;
+      }
+
+      function sampleBorderAverage(data, width, height) {
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let n = 0;
+        for (let x = 0; x < width; x += 4) {
+          const top = x * 4;
+          const bottom = ((height - 1) * width + x) * 4;
+          r += data[top] + data[bottom];
+          g += data[top + 1] + data[bottom + 1];
+          b += data[top + 2] + data[bottom + 2];
+          n += 2;
+        }
+        for (let y = 0; y < height; y += 4) {
+          const left = y * width * 4;
+          const right = (y * width + (width - 1)) * 4;
+          r += data[left] + data[right];
+          g += data[left + 1] + data[right + 1];
+          b += data[left + 2] + data[right + 2];
+          n += 2;
+        }
+        return {
+          r: r / n,
+          g: g / n,
+          b: b / n
+        };
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playHit(tool) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(tool.freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(90, tool.freq * 0.35), now + 0.09);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+        playNoise(0.07, 0.12);
+      }
+
+      function playPop() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(760, now);
+        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+
+      function playThud() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.18);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+
+      function playNoise(duration, volume) {
+        const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * duration, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) * volume;
+        }
+        const source = audioCtx.createBufferSource();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.9;
+        source.buffer = buffer;
+        source.connect(gain).connect(audioCtx.destination);
+        source.start();
+      }
+
+      function playJingle(win) {
+        if (!audioCtx) return;
+        const notes = win ? [523, 659, 784, 1046] : [392, 330, 262];
+        notes.forEach((freq, i) => {
+          const now = audioCtx.currentTime + i * 0.12;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        });
+      }
+
+      function cachePreferredVoice() {
+        if (!("speechSynthesis" in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices.length) return;
+        preferredVoice = [...voices].sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+      }
+
+      function voiceScore(v) {
+        const token = `${v.lang} ${v.name}`.toLowerCase();
+        let score = 0;
+        if (token.includes("zh")) score += 10;
+        if (token.includes("cn")) score += 6;
+        if (token.includes("xiaoxiao") || token.includes("xiaoyi")) score += 8;
+        if (token.includes("natural") || token.includes("neural")) score += 6;
+        if (token.includes("female") || token.includes("女")) score += 3;
+        return score;
+      }
+
+      function speak(text, opts = {}) {
+        if (!("speechSynthesis" in window)) return;
+        const now = performance.now();
+        const minGap = opts.force ? 150 : 480;
+        if (now - lastVoiceAt < minGap) return;
+        lastVoiceAt = now;
+        cachePreferredVoice();
+
+        if (opts.force) {
+          window.speechSynthesis.cancel();
+        }
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = preferredVoice?.lang || "zh-CN";
+        const damageBoost = opts.damage ? Math.min(0.12, opts.damage * 0.004) : 0;
+        utterance.rate = (opts.isHit ? 0.94 : 1.02) + Math.random() * 0.12 + damageBoost;
+        utterance.pitch = (opts.isHit ? 0.9 : 1.0) + Math.random() * 0.12;
+        utterance.volume = 0.95;
+        if (preferredVoice) utterance.voice = preferredVoice;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      canvas.addEventListener("pointerdown", handlePointer);
+      document.getElementById("startButton").addEventListener("click", startGame);
+      document.getElementById("restartButton").addEventListener("click", startGame);
+      buttons.forEach(button => {
+        button.addEventListener("click", () => setTool(Number(button.dataset.tool)));
+      });
+      window.addEventListener("keydown", event => {
+        if (event.key >= "1" && event.key <= "4") {
+          setTool(Number(event.key) - 1);
+        }
+        if ((event.key === " " || event.key === "Enter") && !state.playing) {
+          startGame();
+        }
+      });
+
+      draw();
+      updateHud();
+      updateToolButtons();
+      clearLeaderboardOnce();
+      renderLeaderboard();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+  <script>
+    (() => {
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const bossBar = document.getElementById("bossBar");
+      const energyBar = document.getElementById("energyBar");
+      const bossText = document.getElementById("bossText");
+      const energyText = document.getElementById("energyText");
+      const timerText = document.getElementById("timerText");
+      const comboText = document.getElementById("comboText");
+      const scoreText = document.getElementById("scoreText");
+      const quote = document.getElementById("quote");
+      const startOverlay = document.getElementById("startOverlay");
+      const endOverlay = document.getElementById("endOverlay");
+      const endTitle = document.getElementById("endTitle");
+      const endText = document.getElementById("endText");
+      const endScore = document.getElementById("endScore");
+      const playerNameInput = document.getElementById("playerName");
+      const leaderboardList = document.getElementById("leaderboardList");
+      const mobileControls = document.getElementById("mobileControls");
+      const btnUp = document.getElementById("btnUp");
+      const btnDown = document.getElementById("btnDown");
+      const btnFire = document.getElementById("btnFire");
+      const buttons = [...document.querySelectorAll("[data-tool]")];
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const LANE_Y = [255, 360, 465];
+      const PLAYER_X = 250;
+      const BOSS_X = 990;
+      const ROUND_TIME = 60;
+      const BOSS_MAX_HP = 520;
+      const PLAYER_MAX_HP = 100;
+      const PLAYER_HIT_X = PLAYER_X + 6;
+      const LEADERBOARD_KEY = "dream_boss_speedrun_ranking_v1";
+      const LEADERBOARD_CLEAR_FLAG = "dream_boss_speedrun_cleared_once_v2";
+      const MAX_TEXT_SHOTS = 48;
+      const MAX_WEAPON_SHOTS = 140;
+      const MAX_POPUPS = 36;
+
+      const tools = [
+        { name: "便签雨", emoji: "🗒️", damage: 5, speed: 760, unlockCombo: 0, pitch: 760, mode: "single" },
+        { name: "文件夹", emoji: "📁", damage: 12, speed: 730, unlockCombo: 2, pitch: 480, mode: "single" },
+        { name: "订书机", emoji: "📎", damage: 8, speed: 840, unlockCombo: 5, pitch: 620, mode: "dual_adjacent" },
+        { name: "咖啡杯", emoji: "☕", damage: 9, speed: 690, unlockCombo: 10, pitch: 280, mode: "triple" }
+      ];
+
+      const puaLines = [
+        "你很努力，但还不够再卷一点",
+        "这不是加班，是你成长的机会",
+        "别人都能做，你怎么还没做完",
+        "今天这份周报你顺手重写一下",
+        "预算没有，效果必须拉满",
+        "别讲困难，先给我结果",
+        "你先顶一下，团队都靠你了",
+        "项目很急，你今晚辛苦一点",
+        "休假先放一放，冲刺优先",
+        "先开个短会，两个小时就好"
+      ];
+
+      function makeInlineCharacterDataUri(kind) {
+        const workerSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 360">
+  <defs>
+    <linearGradient id="bgW" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#ffe3ee"/>
+      <stop offset="1" stop-color="#fff6da"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="130" cy="332" rx="74" ry="16" fill="#000" opacity="0.12"/>
+  <rect x="58" y="36" width="144" height="286" rx="70" fill="url(#bgW)" stroke="#6e5241" stroke-width="8"/>
+  <circle cx="130" cy="118" r="58" fill="#ffe8d8" stroke="#6e5241" stroke-width="8"/>
+  <path d="M72 114c6-42 28-64 58-64 32 0 56 26 62 62-16-14-41-22-62-22-19 0-43 8-58 24z" fill="#553c32"/>
+  <circle cx="109" cy="120" r="6" fill="#4a342a"/>
+  <circle cx="151" cy="120" r="6" fill="#4a342a"/>
+  <path d="M112 147c11 10 25 10 36 0" fill="none" stroke="#d0748e" stroke-width="6" stroke-linecap="round"/>
+  <rect x="90" y="176" width="80" height="90" rx="18" fill="#91d8ff" stroke="#4f6b7a" stroke-width="7"/>
+  <path d="M88 190h84" stroke="#4f6b7a" stroke-width="6"/>
+  <rect x="76" y="268" width="108" height="38" rx="14" fill="#fff" stroke="#6e5241" stroke-width="6"/>
+  <rect x="98" y="278" width="64" height="20" rx="8" fill="#ffd36a"/>
+</svg>`;
+        const bossSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 380">
+  <defs>
+    <linearGradient id="bgB" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#e7f2ff"/>
+      <stop offset="1" stop-color="#fff0d8"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="140" cy="350" rx="80" ry="17" fill="#000" opacity="0.12"/>
+  <rect x="56" y="30" width="168" height="312" rx="80" fill="url(#bgB)" stroke="#5f4e44" stroke-width="8"/>
+  <circle cx="140" cy="120" r="63" fill="#ffe5d7" stroke="#5f4e44" stroke-width="8"/>
+  <path d="M78 118c5-45 34-73 64-73 31 0 58 22 68 70-18-13-42-19-68-19-23 0-44 7-64 22z" fill="#54433a"/>
+  <rect x="98" y="112" width="84" height="30" rx="12" fill="none" stroke="#a58f82" stroke-width="6"/>
+  <line x1="140" y1="112" x2="140" y2="142" stroke="#a58f82" stroke-width="6"/>
+  <circle cx="118" cy="126" r="5" fill="#4a352c"/>
+  <circle cx="162" cy="126" r="5" fill="#4a352c"/>
+  <path d="M114 155c13 9 29 9 42 0" fill="none" stroke="#c36f62" stroke-width="6" stroke-linecap="round"/>
+  <rect x="86" y="184" width="108" height="116" rx="18" fill="#b8d2ea" stroke="#506171" stroke-width="7"/>
+  <polygon points="140,190 126,230 154,230" fill="#ff8ea4"/>
+  <rect x="78" y="304" width="124" height="34" rx="12" fill="#fff" stroke="#5f4e44" stroke-width="6"/>
+  <rect x="102" y="311" width="76" height="18" rx="8" fill="#ffad70"/>
+</svg>`;
+        const svg = kind === "worker" ? workerSvg : bossSvg;
+        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      }
+
+      const workerRefCandidates = [
+        "./social_worker_q.png",
+        "./worker_q.png",
+        "file:///C:/Users/user/.cursor/projects/c-Users-user-Downloads-ming-on-godot-src-1a6c43b8/assets/c__Users_user_AppData_Roaming_Cursor_User_workspaceStorage_empty-window_images_social_worker_female_cutout-852f66da-2909-4ed4-b85a-39bf8f823844.png",
+        makeInlineCharacterDataUri("worker")
+      ];
+      const bossRefCandidates = [
+        "./boss_q.png",
+        "./boss.png",
+        "file:///C:/Users/user/.cursor/projects/c-Users-user-Downloads-ming-on-godot-src-1a6c43b8/assets/c__Users_user_AppData_Roaming_Cursor_User_workspaceStorage_empty-window_images_d4d58ff9-4490-4a39-b6c0-af248dce1bd3-e8a52a39-d518-f1453571-a7dd-439b-a802-ae6d4657b906.png",
+        makeInlineCharacterDataUri("boss")
+      ];
+      const workerImg = new Image();
+      const bossImg = new Image();
+      let workerSprite = null;
+      let bossSprite = null;
+      let workerReady = false;
+      let bossReady = false;
+
+      let audioCtx = null;
+      let state = makeState();
+      let lastTime = performance.now();
+      const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || ("ontouchstart" in window);
+
+      workerImg.decoding = "async";
+      bossImg.decoding = "async";
+      loadImageFromCandidates(workerImg, workerRefCandidates);
+      loadImageFromCandidates(bossImg, bossRefCandidates);
+      workerImg.addEventListener("load", () => {
+        workerSprite = preprocessCharacterSprite(workerImg);
+        workerReady = true;
+      });
+      bossImg.addEventListener("load", () => {
+        bossSprite = preprocessCharacterSprite(bossImg);
+        bossReady = true;
+      });
+
+      function loadImageFromCandidates(img, candidates) {
+        let idx = 0;
+        const tryNext = () => {
+          if (idx >= candidates.length) return;
+          const url = candidates[idx++];
+          img.src = url;
+        };
+        img.addEventListener("error", tryNext);
+        tryNext();
+      }
+
+      function makeState() {
+        return {
+          playing: false,
+          ended: false,
+          timeLeft: ROUND_TIME,
+          bossHp: BOSS_MAX_HP,
+          playerHp: PLAYER_MAX_HP,
+          score: 0,
+          combo: 0,
+          lane: 1,
+          selectedTool: 0,
+          cooldown: 0,
+          laneGlow: 0,
+          shake: 0,
+          textShots: [],
+          weaponShots: [],
+          popups: [],
+          nextPuaAt: 0.8,
+          bossLane: 1,
+          bossLaneVisual: 1,
+          maxComboAchieved: 0,
+          playerName: "",
+          stateLayer: {
+            hits: 0,
+            dodges: 0,
+            damageTaken: 0
+          }
+        };
+      }
+
+      function startGame() {
+        ensureAudio();
+        state = makeState();
+        state.playing = true;
+        state.playerName = (playerNameInput?.value || "").trim().slice(0, 16) || "匿名社工";
+        startOverlay.classList.add("hidden");
+        endOverlay.classList.add("hidden");
+        updateToolButtons();
+        setQuote("三线预警：老板PUA弹幕已上线，躲避并反击！");
+      }
+
+      function setupMobileControls() {
+        if (!mobileControls) return;
+        mobileControls.classList.toggle("hidden", !isTouchDevice);
+        if (!isTouchDevice) return;
+        const bindTap = (el, fn) => {
+          if (!el) return;
+          el.addEventListener("pointerdown", (ev) => {
+            ev.preventDefault();
+            fn();
+          });
+        };
+        bindTap(btnUp, () => setLane(state.lane - 1));
+        bindTap(btnDown, () => setLane(state.lane + 1));
+        bindTap(btnFire, () => fireWeapon());
+      }
+
+      function endGame(win, reason) {
+        if (state.ended) return;
+        state.playing = false;
+        state.ended = true;
+        endOverlay.classList.remove("hidden");
+        endTitle.textContent = win ? "胜利：老板闭麦了！" : "失败：精神内耗爆表";
+        endText.textContent = reason;
+        const clearTime = Math.max(0, ROUND_TIME - state.timeLeft);
+        endScore.textContent = `分数 ${state.score}｜命中 ${state.stateLayer.hits}｜闪避 ${state.stateLayer.dodges}${win ? `｜通关 ${clearTime.toFixed(2)}s` : ""}`;
+        if (win) {
+          saveLeaderboardEntry({
+            name: state.playerName,
+            clearTimeSec: Number(clearTime.toFixed(2)),
+            score: state.score,
+            at: Date.now()
+          });
+        }
+        renderLeaderboard();
+        playEndJingle(win);
+      }
+
+      // Yoroll-like: deterministic state layer + judgment layer + expression layer.
+      function judgeAndApply(eventName, payload) {
+        if (eventName === "pua_hit_player") {
+          state.playerHp = Math.max(0, state.playerHp - payload.damage);
+          state.combo = 0;
+          state.stateLayer.damageTaken += payload.damage;
+          popup("-" + payload.damage, PLAYER_X, LANE_Y[state.lane] - 36, "#ff6a6a");
+          updateToolButtons();
+        } else if (eventName === "weapon_hit_boss") {
+          state.bossHp = Math.max(0, state.bossHp - payload.damage);
+          state.combo += 1;
+          state.maxComboAchieved = Math.max(state.maxComboAchieved, state.combo);
+          state.score += payload.damage * 12 + state.combo * 4;
+          state.stateLayer.hits += 1;
+          popup("-" + payload.damage, BOSS_X, LANE_Y[payload.lane] - 36, "#ffd36a");
+          updateToolButtons();
+        } else if (eventName === "pua_missed") {
+          state.stateLayer.dodges += 1;
+          state.score += 42;
+        }
+      }
+
+      function expressionFromHit(tool, lane) {
+        const line = "【" + tool.name + "】反击成功，继续顶住别内耗！";
+        setQuote(line);
+        speak(line);
+        playHitSfx(tool);
+        spawnImpact(BOSS_X - 44, LANE_Y[lane], tool.emoji);
+      }
+
+      function spawnPuaShot() {
+        const lane = Math.floor(Math.random() * 3);
+        state.bossLane = lane;
+        const diff = difficultyTier();
+        const speedMul = diff === 0 ? 0.72 : (diff === 1 ? 1.0 : 1.45);
+        const line = puaLines[Math.floor(Math.random() * puaLines.length)];
+        if (state.textShots.length >= MAX_TEXT_SHOTS) {
+          state.textShots.shift();
+        }
+        state.textShots.push({
+          lane,
+          x: BOSS_X - 30,
+          y: LANE_Y[lane],
+          speed: (220 + Math.random() * 90 + (1 - state.timeLeft / ROUND_TIME) * 90) * speedMul,
+          damage: 8 + Math.floor(Math.random() * 6),
+          text: line,
+          hit: false
+        });
+      }
+
+      function fireWeapon() {
+        if (!state.playing) return;
+        const tool = tools[state.selectedTool];
+        if (state.maxComboAchieved < tool.unlockCombo) {
+          setQuote(`【${tool.name}】需连击${tool.unlockCombo}解锁。`);
+          playMissSfx();
+          return;
+        }
+        for (const lane of resolveAttackLanes(tool)) {
+          if (state.weaponShots.length >= MAX_WEAPON_SHOTS) {
+            state.weaponShots.shift();
+          }
+          state.weaponShots.push({
+            lane,
+            x: PLAYER_X + 24,
+            y: LANE_Y[lane],
+            speed: tool.speed,
+            emoji: tool.emoji,
+            damage: tool.damage,
+            rot: 0
+          });
+        }
+        playThrowSfx(tool);
+      }
+
+      function resolveAttackLanes(tool) {
+        if (tool.mode === "triple") {
+          return [0, 1, 2];
+        }
+        if (tool.mode === "dual_adjacent") {
+          if (state.lane === 0) return [0, 1];
+          if (state.lane === 2) return [1, 2];
+          return Math.random() < 0.5 ? [0, 1] : [1, 2];
+        }
+        return [state.lane];
+      }
+
+      function update(dt) {
+        if (state.playing) {
+          state.timeLeft -= dt;
+          state.laneGlow = Math.max(0, state.laneGlow - dt * 2);
+          state.shake *= 0.82;
+          state.nextPuaAt -= dt;
+          const diff = difficultyTier();
+          const moveLerp = diff === 0 ? 6 : (diff === 1 ? 9 : 14);
+          state.bossLaneVisual += (state.bossLane - state.bossLaneVisual) * Math.min(1, dt * moveLerp);
+
+          if (state.nextPuaAt <= 0) {
+            spawnPuaShot();
+            const base = diff === 0 ? 0.95 : (diff === 1 ? 0.68 : 0.36);
+            state.nextPuaAt = base + Math.random() * (diff === 0 ? 0.35 : (diff === 1 ? 0.26 : 0.18));
+          }
+        }
+
+        for (const shot of state.textShots) {
+          shot.x -= shot.speed * dt;
+          const frontX = shot.x - 170;
+          if (!shot.hit && frontX < PLAYER_HIT_X + 12 && frontX > PLAYER_HIT_X - 18) {
+            if (shot.lane === state.lane) {
+              shot.hit = true;
+              judgeAndApply("pua_hit_player", { damage: shot.damage });
+              setQuote("老板PUA正中你这条线，快换线！");
+              playPuaHitSfx();
+              state.shake = 10;
+            }
+          }
+          if (!shot.hit && shot.x < PLAYER_X - 100) {
+            shot.hit = true;
+            judgeAndApply("pua_missed", {});
+          }
+        }
+        state.textShots = state.textShots.filter(s => s.x > -520 && !s.removed);
+
+        for (const shot of state.weaponShots) {
+          shot.x += shot.speed * dt;
+          shot.rot += dt * 8;
+          if (shot.x > BOSS_X - 52 && shot.x < BOSS_X + 30) {
+            if (shot.lane === state.bossLane) {
+              shot.removed = true;
+              judgeAndApply("weapon_hit_boss", { damage: shot.damage, lane: shot.lane });
+              expressionFromHit(tools[state.selectedTool], shot.lane);
+              state.shake = 8;
+            }
+          }
+        }
+        state.weaponShots = state.weaponShots.filter(s => !s.removed && s.x < W + 100);
+
+        for (const p of state.popups) {
+          p.y -= dt * 80;
+          p.life -= dt;
+        }
+        state.popups = state.popups.filter(p => p.life > 0);
+
+        if (state.playing) {
+          if (state.bossHp <= 0) {
+            endGame(true, "你在 60 秒内把老板的PUA攻势打散了。");
+          } else if (state.playerHp <= 0) {
+            endGame(false, "你被连续PUA命中，情绪护盾归零。");
+          } else if (state.timeLeft <= 0) {
+            endGame(false, "时间到了，老板压力盾还没清空。");
+          }
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        const sx = (Math.random() - 0.5) * state.shake;
+        const sy = (Math.random() - 0.5) * state.shake;
+        ctx.save();
+        ctx.translate(sx, sy);
+        drawBackground();
+        drawLanes();
+        drawBossHitHighlight();
+        drawBossFlames();
+        drawBoss();
+        drawPlayer();
+        drawShots();
+        drawPopups();
+        ctx.restore();
+      }
+
+      function drawBackground() {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, "#ffe7ef");
+        g.addColorStop(0.52, "#fff8da");
+        g.addColorStop(1, "#daf3ff");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = "rgba(255,255,255,0.42)";
+        for (let i = 0; i < 14; i++) {
+          ctx.beginPath();
+          ctx.arc((i * 113) % W, 90 + (i % 3) * 30, 28 + (i % 4) * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawLanes() {
+        const width = 760;
+        const left = 220;
+        for (let i = 0; i < 3; i++) {
+          const y = LANE_Y[i];
+          ctx.fillStyle = i === state.lane ? "rgba(255,211,106,0.34)" : "rgba(255,255,255,0.35)";
+          ctx.strokeStyle = i === state.lane ? "rgba(255,182,75,0.85)" : "rgba(80,56,38,0.18)";
+          ctx.lineWidth = 4;
+          roundRect(left, y - 38, width, 76, 20);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      function drawBossHitHighlight() {
+        const pulse = (Math.sin(performance.now() / 170) + 1) * 0.5;
+        const by = getBossY();
+        const x = BOSS_X - 72;
+        const y = by - 70;
+        const w = 120;
+        const h = 132;
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 214, 96, ${0.08 + pulse * 0.08})`;
+        ctx.strokeStyle = `rgba(255, 178, 64, ${0.55 + pulse * 0.35})`;
+        ctx.lineWidth = 3;
+        roundRect(x, y, w, h, 18);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "rgba(136,90,34,0.85)";
+        ctx.font = "900 12px Microsoft YaHei";
+        ctx.textAlign = "center";
+        ctx.fillText("老板受击高亮", x + w / 2, y - 8);
+        ctx.restore();
+      }
+
+      function drawBossFlames() {
+        if (difficultyTier() < 2) return;
+        const by = getBossY();
+        const t = performance.now() / 90;
+        ctx.save();
+        const pulse = (Math.sin(t * 0.9) + 1) * 0.5;
+        const cx = BOSS_X - 4;
+        const cy = by - 6;
+
+        // Outer aura glow
+        const glow = ctx.createRadialGradient(cx, cy, 16, cx, cy, 92 + pulse * 14);
+        glow.addColorStop(0, "rgba(255,255,180,0.45)");
+        glow.addColorStop(0.55, "rgba(255,170,70,0.26)");
+        glow.addColorStop(1, "rgba(255,120,40,0.0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 100 + pulse * 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Saiyan-like energy spikes
+        const spikes = 18;
+        for (let i = 0; i < spikes; i++) {
+          const a = (Math.PI * 2 / spikes) * i + Math.sin(t + i) * 0.05;
+          const inner = 44 + Math.sin(t * 1.7 + i) * 7;
+          const outer = 86 + Math.sin(t * 2.3 + i * 1.2) * 13;
+          const w = 0.1 + (Math.sin(t * 1.9 + i) + 1) * 0.02;
+          const x1 = cx + Math.cos(a - w) * inner;
+          const y1 = cy + Math.sin(a - w) * inner;
+          const x2 = cx + Math.cos(a) * outer;
+          const y2 = cy + Math.sin(a) * outer;
+          const x3 = cx + Math.cos(a + w) * inner;
+          const y3 = cy + Math.sin(a + w) * inner;
+
+          ctx.globalAlpha = 0.42;
+          ctx.fillStyle = "rgba(255,132,42,0.95)";
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.lineTo(x3, y3);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.globalAlpha = 0.32;
+          ctx.fillStyle = "rgba(255,226,130,0.95)";
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a - w * 0.5) * (inner - 5), cy + Math.sin(a - w * 0.5) * (inner - 5));
+          ctx.lineTo(cx + Math.cos(a) * (outer - 18), cy + Math.sin(a) * (outer - 18));
+          ctx.lineTo(cx + Math.cos(a + w * 0.5) * (inner - 5), cy + Math.sin(a + w * 0.5) * (inner - 5));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function preprocessCharacterSprite(img) {
+        const temp = document.createElement("canvas");
+        temp.width = img.naturalWidth || img.width;
+        temp.height = img.naturalHeight || img.height;
+        const tctx = temp.getContext("2d", { willReadFrequently: true });
+        tctx.drawImage(img, 0, 0);
+        const frame = tctx.getImageData(0, 0, temp.width, temp.height);
+        const d = frame.data;
+        const w = temp.width;
+        const h = temp.height;
+
+        // Remove connected near-black matte from borders.
+        const visited = new Uint8Array(w * h);
+        const qx = [];
+        const qy = [];
+        const push = (x, y) => {
+          const idx = y * w + x;
+          if (visited[idx]) return;
+          visited[idx] = 1;
+          qx.push(x);
+          qy.push(y);
+        };
+        for (let x = 0; x < w; x++) {
+          push(x, 0);
+          push(x, h - 1);
+        }
+        for (let y = 0; y < h; y++) {
+          push(0, y);
+          push(w - 1, y);
+        }
+        while (qx.length) {
+          const x = qx.pop();
+          const y = qy.pop();
+          const i = (y * w + x) * 4;
+          const r = d[i];
+          const g = d[i + 1];
+          const b = d[i + 2];
+          const a = d[i + 3];
+          const nearBlackMatte = a > 8 && r < 22 && g < 22 && b < 22;
+          if (nearBlackMatte) {
+            d[i + 3] = 0;
+            if (x > 0) push(x - 1, y);
+            if (x < w - 1) push(x + 1, y);
+            if (y > 0) push(x, y - 1);
+            if (y < h - 1) push(x, y + 1);
+          }
+        }
+        tctx.putImageData(frame, 0, 0);
+
+        // Tight trim by alpha bounds.
+        const trimmed = trimAlpha(temp);
+        return trimmed || temp;
+      }
+
+      function trimAlpha(sourceCanvas) {
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const sctx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+        const data = sctx.getImageData(0, 0, w, h).data;
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const a = data[(y * w + x) * 4 + 3];
+            if (a > 10) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < minX || maxY < minY) return null;
+        const pad = 2;
+        minX = Math.max(0, minX - pad);
+        minY = Math.max(0, minY - pad);
+        maxX = Math.min(w - 1, maxX + pad);
+        maxY = Math.min(h - 1, maxY + pad);
+        const tw = maxX - minX + 1;
+        const th = maxY - minY + 1;
+        const out = document.createElement("canvas");
+        out.width = tw;
+        out.height = th;
+        const octx = out.getContext("2d");
+        octx.drawImage(sourceCanvas, minX, minY, tw, th, 0, 0, tw, th);
+        return out;
+      }
+
+      function drawPlayer() {
+        const y = LANE_Y[state.lane];
+        ctx.save();
+        ctx.translate(PLAYER_X, y - 28);
+        ctx.fillStyle = "rgba(70,40,26,0.18)";
+        ellipse(0, 58, 44, 10);
+        ctx.fill();
+        if (workerReady && workerSprite) {
+          ctx.drawImage(workerSprite, -46, -72, 94, 144);
+        } else {
+          ctx.font = "102px serif";
+          ctx.fillText("🧑‍💼", -50, 34);
+        }
+        ctx.font = "32px serif";
+        ctx.fillText(tools[state.selectedTool].emoji, 36, 14);
+        ctx.fillStyle = "#52362a";
+        ctx.font = "bold 18px Microsoft YaHei";
+        ctx.fillText("社工", -20, 78);
+        ctx.restore();
+      }
+
+      function getBossY() {
+        return LANE_Y[1] + (state.bossLaneVisual - 1) * (LANE_Y[2] - LANE_Y[1]);
+      }
+
+      function drawBoss() {
+        ctx.save();
+        const by = getBossY();
+        ctx.translate(BOSS_X, by - 30);
+        ctx.fillStyle = "rgba(70,40,26,0.18)";
+        ellipse(0, 76, 54, 12);
+        ctx.fill();
+        if (bossReady && bossSprite) {
+          ctx.drawImage(bossSprite, -52, -78, 108, 166);
+        } else {
+          ctx.font = "158px serif";
+          ctx.fillText("👔", -75, 84);
+        }
+        ctx.fillStyle = "#5c4035";
+        ctx.font = "bold 22px Microsoft YaHei";
+        ctx.fillText("PUA老板", -48, 152);
+        ctx.restore();
+      }
+
+      function drawShots() {
+        for (const s of state.textShots) {
+          const puaColor = s.lane === state.lane ? "#ff7e7e" : "#6e5d53";
+          ctx.save();
+          ctx.translate(s.x, s.y + 16);
+          ctx.fillStyle = "rgba(255,255,255,0.86)";
+          ctx.strokeStyle = puaColor;
+          ctx.lineWidth = 3;
+          roundRect(-170, -20, 340, 40, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = puaColor;
+          ctx.font = "900 18px Microsoft YaHei";
+          ctx.textAlign = "center";
+          ctx.fillText(s.text, 0, 8);
+
+          // Flame effect on the front edge (left side) for hit cue.
+          const flicker = (Math.sin(performance.now() / 90 + s.x * 0.03) + 1) * 0.5;
+          ctx.save();
+          ctx.translate(-170, 0);
+          ctx.globalAlpha = 0.8;
+          ctx.fillStyle = `rgba(255, 138, 56, ${0.45 + flicker * 0.4})`;
+          ctx.beginPath();
+          ctx.moveTo(-8, 0);
+          ctx.quadraticCurveTo(-24, -12 - flicker * 6, -6, -16);
+          ctx.quadraticCurveTo(6, -6, 10, -1);
+          ctx.quadraticCurveTo(4, 10, -8, 0);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255, 222, 120, ${0.4 + flicker * 0.35})`;
+          ctx.beginPath();
+          ctx.moveTo(-7, 0);
+          ctx.quadraticCurveTo(-16, -8, -4, -10);
+          ctx.quadraticCurveTo(2, -3, 4, 0);
+          ctx.quadraticCurveTo(0, 6, -7, 0);
+          ctx.fill();
+          ctx.restore();
+          ctx.restore();
+        }
+
+        for (const s of state.weaponShots) {
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.rot);
+          ctx.font = "40px serif";
+          ctx.textAlign = "center";
+          ctx.fillText(s.emoji, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      function drawPopups() {
+        for (const p of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / 0.8);
+          ctx.fillStyle = p.color;
+          ctx.font = "900 34px Microsoft YaHei";
+          ctx.textAlign = "center";
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        }
+      }
+
+      function popup(text, x, y, color) {
+        if (state.popups.length >= MAX_POPUPS) {
+          state.popups.shift();
+        }
+        state.popups.push({ text, x, y, color, life: 0.8 });
+      }
+
+      function spawnImpact(x, y, emoji) {
+        popup(emoji, x, y - 10, "#ffd36a");
+      }
+
+      function setLane(lane) {
+        state.lane = Math.max(0, Math.min(2, lane));
+        state.laneGlow = 1;
+      }
+
+      function setTool(index) {
+        if (state.maxComboAchieved < tools[index].unlockCombo) {
+          setQuote(`【${tools[index].name}】需要连击${tools[index].unlockCombo}解锁。`);
+          playMissSfx();
+          return;
+        }
+        state.selectedTool = index;
+        buttons.forEach((b, i) => b.classList.toggle("active", i === index));
+        setQuote("武器切换：" + tools[index].name);
+      }
+
+      function updateToolButtons() {
+        buttons.forEach((b, i) => {
+          const t = tools[i];
+          const unlocked = state.maxComboAchieved >= t.unlockCombo;
+          b.disabled = !unlocked;
+          b.title = unlocked ? "" : `🔒 连击${t.unlockCombo}解锁`;
+          const tip = unlocked ? weaponDesc(t) : `🔒 连击${t.unlockCombo}解锁`;
+          const base = `${i + 1} ${t.name}<br><span class="small">${tip}</span>`;
+          b.innerHTML = base;
+          b.classList.toggle("active", i === state.selectedTool);
+        });
+        if (state.maxComboAchieved < tools[state.selectedTool].unlockCombo) {
+          state.selectedTool = 0;
+          buttons.forEach((b, i) => b.classList.toggle("active", i === 0));
+        }
+      }
+
+      function weaponDesc(tool) {
+        if (tool.mode === "triple") return `伤害${tool.damage}，三线齐发`;
+        if (tool.mode === "dual_adjacent") return `伤害${tool.damage}，双线攻击`;
+        return `伤害${tool.damage}`;
+      }
+
+      function difficultyTier() {
+        if (state.maxComboAchieved >= 10) return 2;
+        if (state.maxComboAchieved >= 5) return 1;
+        return 0;
+      }
+
+      function loadLeaderboard() {
+        try {
+          const raw = localStorage.getItem(LEADERBOARD_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_e) {
+          return [];
+        }
+      }
+
+      function saveLeaderboardEntry(entry) {
+        const board = loadLeaderboard();
+        board.push(entry);
+        board.sort((a, b) => a.clearTimeSec - b.clearTimeSec || b.score - a.score);
+        const top = board.slice(0, 20);
+        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(top));
+      }
+
+      function clearLeaderboardOnce() {
+        try {
+          if (!localStorage.getItem(LEADERBOARD_CLEAR_FLAG)) {
+            localStorage.removeItem(LEADERBOARD_KEY);
+            localStorage.setItem(LEADERBOARD_CLEAR_FLAG, "1");
+          }
+        } catch (_e) {
+          // ignore
+        }
+      }
+
+      function renderLeaderboard() {
+        if (!leaderboardList) return;
+        const board = loadLeaderboard().slice(0, 10);
+        if (!board.length) {
+          leaderboardList.innerHTML = "<li>暂无通关记录，快来冲榜！</li>";
+          return;
+        }
+        leaderboardList.innerHTML = board.map((item, idx) => {
+          const n = escapeHtml(item.name || "匿名社工");
+          return `<li>#${idx + 1} ${n} - ${Number(item.clearTimeSec).toFixed(2)}s（${item.score}分）</li>`;
+        }).join("");
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function setQuote(text) {
+        quote.textContent = text;
+      }
+
+      function updateHud() {
+        const bossPct = Math.max(0, state.bossHp / BOSS_MAX_HP * 100);
+        const hpPct = Math.max(0, state.playerHp / PLAYER_MAX_HP * 100);
+        bossBar.style.width = bossPct + "%";
+        energyBar.style.width = hpPct + "%";
+        bossText.textContent = Math.ceil(bossPct) + "%";
+        energyText.textContent = Math.ceil(hpPct) + "%";
+        timerText.textContent = Math.max(0, Math.ceil(state.timeLeft));
+        comboText.textContent = state.combo;
+        scoreText.textContent = state.score;
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.033, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        draw();
+        updateHud();
+        requestAnimationFrame(loop);
+      }
+
+      function roundRect(x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function ellipse(x, y, rx, ry) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playThrowSfx(tool) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(tool.pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(tool.pitch * 0.55, now + 0.1);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      function playHitSfx(tool) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(tool.pitch * 0.62, now);
+        osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      function playPuaHitSfx() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(84, now + 0.2);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+
+      function playMissSfx() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(360, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.1);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      function playEndJingle(win) {
+        if (!audioCtx) return;
+        const notes = win ? [523, 659, 784, 988] : [340, 278, 220];
+        notes.forEach((n, i) => {
+          const now = audioCtx.currentTime + i * 0.12;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = n;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        });
+      }
+
+      function speak(text) {
+        // Voice disabled by request: keep only SFX.
+        return;
+      }
+
+      canvas.addEventListener("pointerdown", fireWeapon);
+      document.getElementById("startButton").addEventListener("click", startGame);
+      document.getElementById("restartButton").addEventListener("click", startGame);
+      buttons.forEach((b) => b.addEventListener("click", () => setTool(Number(b.dataset.tool))));
+      setupMobileControls();
+
+      window.addEventListener("keydown", (event) => {
+        if (event.code === "KeyW") {
+          event.preventDefault();
+          setLane(state.lane - 1);
+        } else if (event.code === "KeyS") {
+          event.preventDefault();
+          setLane(state.lane + 1);
+        } else if (event.code === "Space") {
+          if (event.repeat) return;
+          event.preventDefault();
+          fireWeapon();
+        } else if (event.key >= "1" && event.key <= "4") {
+          setTool(Number(event.key) - 1);
+        } else if ((event.key === "Enter") && !state.playing) {
+          startGame();
+        }
+      });
+
+      draw();
+      updateHud();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
